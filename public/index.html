@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clothing Product Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f9fafb; margin: 0; padding: 0; color: #111827; }
+    .page { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 2rem; }
+    p { margin: 8px 0 0; color: #6b7280; }
+    button { background: #2563eb; color: white; border: none; border-radius: 8px; padding: 12px 18px; cursor: pointer; font-size: 0.95rem; }
+    button:hover { background: #1d4ed8; }
+    .status { margin-top: 16px; color: #374151; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); }
+    th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+    th { background: #111827; color: #f9fafb; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:hover { background: #f3f4f6; }
+    .image-cell { width: 90px; }
+    .image-cell img { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; }
+    .no-data { padding: 32px; background: #ffffff; border-radius: 12px; text-align: center; color: #6b7280; }
+    .footer { margin-top: 26px; color: #6b7280; font-size: 0.95rem; }
+    a { color: #2563eb; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>Clothing Product Dashboard</h1>
+        <p>Weekly top clothing products from Amazon, Flipkart, and Meesho.</p>
+      </div>
+      <button id="refresh-btn">Refresh</button>
+    </header>
+
+    <div id="status" class="status">Loading top products...</div>
+    <div id="content"></div>
+    <div class="footer">The dashboard fetches <code>/api/top_products</code> and displays the latest ranked clothing report.</div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const contentEl = document.getElementById('content');
+    const refreshBtn = document.getElementById('refresh-btn');
+
+    async function loadProducts() {
+      statusEl.textContent = 'Loading top products...';
+      contentEl.innerHTML = '';
+      try {
+        const response = await fetch('/api/top_products');
+        if (!response.ok) {
+          throw new Error('Failed to load product data');
+        }
+        const products = await response.json();
+        if (!products.length) {
+          contentEl.innerHTML = '<div class="no-data">No top product data found yet.</div>';
+          statusEl.textContent = 'No products available.';
+          return;
+        }
+
+        const table = document.createElement('table');
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Image</th>
+              <th>Product</th>
+              <th>Source</th>
+              <th>Category</th>
+              <th>Units Sold</th>
+              <th>Avg Price</th>
+              <th>Sellers</th>
+              <th>Demand Velocity</th>
+            </tr>
+          </thead>
+          <tbody></tbody>`;
+
+        const tbody = table.querySelector('tbody');
+        products.forEach((item, idx) => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${idx + 1}</td>
+            <td class="image-cell"><img src="${item.image_url || 'https://via.placeholder.com/80?text=No+Image'}" alt="${item.product}" loading="lazy"></td>
+            <td>${item.product}</td>
+            <td>${item.source}</td>
+            <td>${item.category || 'N/A'}</td>
+            <td>${item.units_sold ?? 'N/A'}</td>
+            <td>${item.avg_price ?? 'N/A'}</td>
+            <td>${item.sellers ?? 'N/A'}</td>
+            <td>${item.demand_velocity || 'N/A'}</td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        contentEl.appendChild(table);
+        statusEl.textContent = `Loaded ${products.length} products.`;
+      } catch (error) {
+        statusEl.textContent = 'Unable to load products.';
+        contentEl.innerHTML = `<div class="no-data">${error.message}</div>`;
+      }
+    }
+
+    refreshBtn.addEventListener('click', loadProducts);
+    loadProducts();
+  </script>
+</body>
+</html>

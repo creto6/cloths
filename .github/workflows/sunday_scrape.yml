@@ -1,0 +1,32 @@
+name: Sunday Clothing Data Update
+
+on:
+  schedule:
+    - cron: '0 2 * * SUN'
+  workflow_dispatch: {}
+
+jobs:
+  sunday-scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run weekly Sunday scrape
+        run: python main.py --once --sunday-only --output-json data/top_products.json
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+      - name: Commit updated weekly data
+        uses: EndBug/add-and-commit@v9
+        with:
+          author_name: github-actions
+          author_email: github-actions@github.com
+          message: 'Sunday data refresh'
+          add: 'data/top_products.json'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

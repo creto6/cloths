@@ -1,0 +1,27 @@
+name: Daily Clothing Data Cleanup
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch: {}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove stale top_products.json if older than 3 days
+        run: |
+          if [ -f data/top_products.json ]; then
+            if [ $(find data/top_products.json -mtime +3 | wc -l) -gt 0 ]; then
+              rm data/top_products.json
+              git config user.name "github-actions"
+              git config user.email "github-actions@github.com"
+              git add -A data/top_products.json
+              git commit -m "Remove stale top_products.json older than 3 days" || echo "No changes to commit"
+            fi
+          fi
+      - name: Push cleanup commit
+        uses: ad-m/github-push-action@v0.6.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
